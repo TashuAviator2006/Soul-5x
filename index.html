@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soul Service — Minutes Only Signals</title>
+  <style>
+    :root{
+      --bg:#0b0f16;
+      --panel:#0f1522;
+      --accent:#09f9bf;
+      --accent2:#7c4dff;
+      --text:#e8f1ff;
+      --muted:#8aa1c7;
+      --danger:#ff3b6b;
+      --ok:#6cff8b;
+      --glow: 0 0 18px rgba(9,249,191,0.35), 0 0 4px rgba(9,249,191,0.6);
+      --glow2: 0 0 14px rgba(124,77,255,0.35), 0 0 4px rgba(124,77,255,0.6);
+    }
+    * { box-sizing: border-box; }
+    html, body { background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif; }
+    .wrap {
+      max-width: 940px; margin: 40px auto; padding: 0 16px;
+    }
+    .brand {
+      display:flex; align-items:center; gap:12px; margin-bottom: 18px;
+    }
+    .logo {
+      width:40px; height:40px; border-radius:10px; background: linear-gradient(135deg, rgba(9,249,191,0.12), rgba(124,77,255,0.12));
+      box-shadow: var(--glow2);
+      position:relative;
+    }
+    .logo::after{
+      content:"★"; position:absolute; inset:0; display:grid; place-items:center; color:var(--accent2); text-shadow: var(--glow2);
+      font-size:18px;
+    }
+    .title {
+      font-weight: 700; letter-spacing: 0.4px; font-size: 20px;
+    }
+    .sub {
+      color: var(--muted); font-size: 12px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(15,21,34,0.92), rgba(15,21,34,0.85));
+      border: 1px solid rgba(124,77,255,0.25);
+      border-radius: 14px; padding: 14px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.35), var(--glow2);
+    }
+
+    /* Compact grid for signal boxes */
+    .grid {
+      display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .sig {
+      background: radial-gradient(120px 120px at 80% 0%, rgba(9,249,191,0.08), transparent 60%),
+                  radial-gradient(160px 120px at -10% 120%, rgba(124,77,255,0.12), transparent 65%),
+                  var(--panel);
+      border: 1px solid rgba(9,249,191,0.22);
+      border-radius: 12px; padding: 12px;
+      position: relative; overflow: hidden;
+    }
+    .sig h4 {
+      margin:0 0 6px; font-size: 14px; letter-spacing: 0.2px; color: var(--accent);
+      text-shadow: var(--glow);
+    }
+    .row { display:flex; align-items:center; justify-content:space-between; gap: 8px; }
+    .row .tag {
+      font-size: 12px; color: var(--muted);
+    }
+    .row .val {
+      font-size: 13px; font-weight: 600;
+    }
+    .meter {
+      margin-top:8px; height:6px; border-radius:6px; background: rgba(124,77,255,0.18); overflow:hidden;
+      outline: 1px solid rgba(124,77,255,0.28);
+    }
+    .meter > i {
+      display:block; height:100%; background: linear-gradient(90deg, rgba(9,249,191,0.85), rgba(124,77,255,0.85));
+      width: 0%;
+      box-shadow: var(--glow);
+    }
+
+    .controls {
+      display:flex; align-items:center; gap:10px; margin-top: 14px;
+    }
+    .btn {
+      appearance:none; border: 1px solid rgba(9,249,191,0.35);
+      color: var(--text); background: rgba(9,249,191,0.08);
+      padding: 10px 14px; border-radius: 10px; font-weight: 600; letter-spacing: 0.3px;
+      cursor:pointer; transition: 0.2s ease;
+      box-shadow: var(--glow);
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn[disabled] {
+      opacity: 0.55; cursor:not-allowed; filter: grayscale(0.4);
+    }
+
+    .status {
+      margin-top:8px; font-size: 12px; color: var(--muted);
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .status .live {
+      display:inline-flex; align-items:center; gap:8px;
+    }
+    .dot {
+      width:8px; height:8px; border-radius:999px; background: var(--ok);
+      box-shadow: 0 0 10px rgba(108,255,139,0.55);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%{ transform: scale(1); opacity: 0.9; }
+      50%{ transform: scale(1.3); opacity: 0.5; }
+      100%{ transform: scale(1); opacity: 0.9; }
+    }
+
+    /* Header status line */
+    .bar {
+      margin-top: 10px; padding: 10px 12px;
+      border: 1px solid rgba(124,77,255,0.25);
+      border-radius: 12px; background: rgba(124,77,255,0.09);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .bar .left { display:flex; align-items:center; gap:8px; }
+    .pill {
+      font-size: 12px; color: var(--accent); font-weight: 600;
+      border: 1px solid rgba(9,249,191,0.35); padding: 6px 10px; border-radius: 999px;
+      background: rgba(9,249,191,0.08); box-shadow: var(--glow);
+    }
+    .clock {
+      font-size: 12px; color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 12px; font-size: 12px; color: var(--muted);
+    }
+    .danger { color: var(--danger); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <div class="title">Soul Service — Authentic Minutes Signals</div>
+        <div class="sub">No seconds. Strictly under 5x multipliers. Locked generate with live countdown.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="bar">
+        <div class="left">
+          <span class="pill" id="lockState">Ready</span>
+          <span class="clock" id="clock">--:--:--</span>
+        </div>
+        <div class="clock" id="statusLine">Waiting for your first signal.</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="genBtn">Generate Signal</button>
+        <button class="btn" id="clearBtn">Clear</button>
+        <select class="btn" id="preset">
+          <option value="auto">Auto interval (1/2/5/10m)</option>
+          <option value="1">1 minute</option>
+          <option value="2">2 minutes</option>
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+        </select>
+      </div>
+
+      <div class="hint">
+        <span class="danger">Rule:</span> No sub-minute signals. Generate locks until <b>valid until</b> passes. Consecutive identical intervals are avoided.
+      </div>
+
+      <div class="grid" id="grid">
+        <!-- Signal boxes render here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Minutes-only intervals and state
+    const allowedIntervals = [1, 2, 5, 10];
+    let lastInterval = null;
+    let lockUntil = 0; // timestamp ms
+    let lockTimer = null;
+    let uiTimer = null;
+
+    const genBtn = document.getElementById('genBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const grid = document.getElementById('grid');
+    const preset = document.getElementById('preset');
+    const statusLine = document.getElementById('statusLine');
+    const lockState = document.getElementById('lockState');
+    const clockEl = document.getElementById('clock');
+
+    // Live clock
+    function tickClock(){
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      const ss = String(d.getSeconds()).padStart(2,'0');
+      clockEl.textContent = `${hh}:${mm}:${ss}`;
+    }
+    setInterval(tickClock, 500); tickClock();
+
+    function pickInterval(){
+      // honor preset
+      const p = preset.value;
+      if(p !== 'auto') return Number(p);
+
+      // pick avoiding repeating same as lastInterval
+      const pool = allowedIntervals.filter(i => i !== lastInterval);
+      const idx = Math.floor(rngFair() * pool.length);
+      return pool[idx];
+    }
+
+    function rngFair(){
+      // Lightweight fair-feel RNG: mix time entropy + xorshift-ish
+      // No seconds-level outputs; just a source for variety.
+      let x = Date.now() ^ (performance.now() * 1000);
+      x ^= (x << 13);
+      x ^= (x >> 17);
+      x ^= (x << 5);
+      // map to [0,1)
+      const u = Math.abs((x % 1_000_000) / 1_000_000);
+      return u;
+    }
+
+    function genMultiplierUnder5(){
+      // Bias toward 1.2–3.8x most of the time, rare up to <5x
+      const u = rngFair();
+      let m;
+      if (u < 0.70) {
+        m = 1.1 + u * 2.7; // 1.1–2.99
+      } else if (u < 0.93) {
+        m = 2.8 + (u - 0.70) * 2.0; // ~2.8–4.4
+      } else {
+        m = 4.2 + (u - 0.93) * 0.7; // ~4.2–4.9
+      }
+      return Number(m.toFixed(2));
+    }
+
+    function lockGenerate(untilMs){
+      lockUntil = untilMs;
+      updateLockUI();
+      genBtn.disabled = true;
+      if(lockTimer) clearInterval(lockTimer);
+      lockTimer = setInterval(()=>{
+        updateLockUI();
+        if(Date.now() >= lockUntil){
+          clearInterval(lockTimer);
+          genBtn.disabled = false;
+          lockUntil = 0;
+          updateLockUI();
+          statusLine.textContent = 'Window cleared. Ready for next signal.';
+        }
+      }, 250);
+    }
+
+    function updateLockUI(){
+      if(lockUntil > Date.now()){
+        const remain = Math.max(0, lockUntil - Date.now());
+        const m = Math.floor(remain / 60000);
+        const s = Math.floor((remain % 60000) / 1000);
+        lockState.textContent = `Locked • ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+      } else {
+        lockState.textContent = 'Ready';
+      }
+    }
+
+    function renderSignalBox(sig){
+      const el = document.createElement('div');
+      el.className = 'sig';
+
+      const h = document.createElement('h4');
+      h.textContent = 'Authentic Signal';
+      el.appendChild(h);
+
+      const r1 = document.createElement('div');
+      r1.className = 'row';
+      r1.innerHTML = `
+        <span class="tag">Multiplier</span>
+        <span class="val">${sig.multiplier.toFixed(2)}x</span>
+      `;
+      el.appendChild(r1);
+
+      const r2 = document.createElement('div');
+      r2.className = 'row';
+      r2.innerHTML = `
+        <span class="tag">Interval</span>
+        <span class="val">${sig.interval} min</span>
+      `;
+      el.appendChild(r2);
+
+      const r3 = document.createElement('div');
+      r3.className = 'row';
+      const untilStr = formatTime(sig.validUntil);
+      r3.innerHTML = `
+        <span class="tag">Valid until</span>
+        <span class="val">${untilStr}</span>
+      `;
+      el.appendChild(r3);
+
+      const meter = document.createElement('div');
+      meter.className = 'meter';
+      const bar = document.createElement('i');
+      meter.appendChild(bar);
+      el.appendChild(meter);
+
+      // live fill for interval progress
+      const start = Date.now();
+      const total = sig.interval * 60000;
+      const fillTimer = setInterval(()=>{
+        const elapsed = Date.now() - start;
+        const pct = Math.min(100, (elapsed / total) * 100);
+        bar.style.width = pct.toFixed(2) + '%';
+        if(elapsed >= total){
+          clearInterval(fillTimer);
+        }
+      }, 250);
+
+      const status = document.createElement('div');
+      status.className = 'status';
+      status.innerHTML = `
+        <span class="live"><span class="dot"></span> Tracking window</span>
+        <span class="clock" data-countdown="${sig.validUntil}"></span>
+      `;
+      el.appendChild(status);
+
+      grid.prepend(el);
+    }
+
+    function formatTime(ts){
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      const ss = String(d.getSeconds()).padStart(2,'0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function updateCountdowns(){
+      const nodes = grid.querySelectorAll('.clock[data-countdown]');
+      nodes.forEach(n=>{
+        const until = Number(n.getAttribute('data-countdown'));
+        const remain = Math.max(0, until - Date.now());
+        const m = Math.floor(remain / 60000);
+        const s = Math.floor((remain % 60000) / 1000);
+        n.textContent = `Ends in ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+      });
+    }
+    uiTimer = setInterval(updateCountdowns, 250);
+
+    function generateSignal(){
+      if(lockUntil && Date.now() < lockUntil) return;
+
+      const interval = pickInterval();
+      lastInterval = interval;
+
+      const validUntil = Date.now() + interval * 60000;
+      const multiplier = genMultiplierUnder5();
+
+      const sig = { interval, validUntil, multiplier };
+      renderSignalBox(sig);
+
+      statusLine.textContent = `Generated (${interval}m). Next generate unlocks after validity ends.`;
+      lockGenerate(validUntil);
+    }
+
+    genBtn.addEventListener('click', generateSignal);
+    clearBtn.addEventListener('click', ()=>{
+      grid.innerHTML = '';
+      statusLine.textContent = 'Cleared. Ready for your next signal.';
+      lastInterval = null;
+      lockUntil = 0;
+      genBtn.disabled = false;
+      updateLockUI();
+    });
+  </script>
+</body>
+</html>
